@@ -4,9 +4,12 @@
     "csv-parser": "^3.2.0",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
+    "json-2-csv": "^5.5.9",
     "json2csv": "^6.0.0-alpha.2",
+    "mongoose": "^8.18.1",
     "multer": "^2.0.2",
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "openai": "^5.20.2"
   },
   "name": "lead-scorer-api",
   "version": "1.0.0",
