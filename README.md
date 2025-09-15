@@ -1,6 +1,13 @@
 ## Lead Scorer API
 This backend service provides a powerful system for qualifying sales leads. It accepts product information and a list of leads via CSV, then scores each lead's buying intent using a hybrid approach of rule-based logic and AI-powered analysis. The data is permanently stored in a MongoDB database, and the AI provider can be easily switched.
 
+## 🚀 Live API Endpoint
+The backend for this project is hosted on Render and is publicly accessible at the following base URL:
+
+https://lead-scorer-ai-api.onrender.com
+
+Note: Free hosting services like Render may "sleep" after a period of inactivity. The first request might take 15-30 seconds to process as the server wakes up. Subsequent requests will be fast.
+
 ## 🚀 Features
 Permanent Storage: Uses MongoDB to store all offer details and lead data.
 
@@ -16,8 +23,8 @@ JSON & CSV Output: Retrieve scored results in the format you need.
 
 Unit Tested: The core rule-based logic is verified with Jest unit tests.
 
-## 🔧 Setup & Installation
-Follow these steps to get the server running locally.
+## 🔧 Setup & Installation (for Local Development)
+Follow these steps to run the server on your own machine.
 
 1. Prerequisites
 
@@ -41,7 +48,7 @@ Bash
 
 npm install
 4. Configure Environment Variables
-Create a .env file in the root of the project and add your credentials. You only need to provide the key for the AI provider you intend to use.
+Create a .env file in the root of the project and add your credentials.
 
 # .env
 
@@ -57,10 +64,13 @@ GROQ_API_KEY="your_groq_api_key"
 Bash
 
 npm start
-The server will connect to MongoDB and start on http://localhost:3000.
+The server will start on http://localhost:3000.
 
-## ⚙️ API Usage Examples
-This is the standard workflow for using the API.
+### Deploying to Render
+When deploying to a service like Render, you do not use a .env file. Instead, you must set your environment variables (like MONGODB_URI and your chosen AI_API_KEY) in the "Environment" section of your service's dashboard.
+
+## ⚙️ API Usage Examples (with Live URL)
+This is the standard workflow for using the live, hosted API.
 
 ### 1. Set the Offer Details
 Endpoint: POST /api/offer
@@ -69,7 +79,7 @@ cURL Command:
 
 Bash
 
-curl -X POST http://localhost:3000/api/offer \
+curl -X POST https://lead-scorer-ai-api.onrender.com/api/offer \
 -H "Content-Type: application/json" \
 -d '{
   "name": "AI Outreach Automation",
@@ -83,7 +93,7 @@ cURL Command:
 
 Bash
 
-curl -X POST http://localhost:3000/api/leads/upload \
+curl -X POST https://lead-scorer-ai-api.onrender.com/api/leads/upload \
 -F "leadsFile=@/path/to/your/leads.csv"
 ### 3. Run Scoring
 Endpoint: POST /api/score
@@ -92,7 +102,7 @@ cURL Command:
 
 Bash
 
-curl -X POST http://localhost:3000/api/score
+curl -X POST https://lead-scorer-ai-api.onrender.com/api/score
 ### 4. Get Results (JSON)
 Endpoint: GET /api/results
 
@@ -100,7 +110,7 @@ cURL Command:
 
 Bash
 
-curl http://localhost:3000/api/results
+curl https://lead-scorer-ai-api.onrender.com/api/results
 ### 5. Export Results (CSV)
 Endpoint: GET /api/results/export
 
@@ -108,68 +118,44 @@ cURL Command:
 
 Bash
 
-curl http://localhost:3000/api/results/export -o scored_leads.csv
+curl https://lead-scorer-ai-api.onrender.com/api/results/export -o scored_leads.csv
 ## ⚠️ Troubleshooting
 Here are some common messages and errors you might see and what they mean.
 
-### Error: "No new leads to score." (in Postman)
-Meaning: This is expected behavior. It means you have already successfully scored all the leads in the database. The scoring engine is efficient and only processes leads that haven't been scored yet.
+### Error: "No new leads to score."
+Meaning: This is expected behavior. It means you have already successfully scored all the leads in the database.
 
-Solution: To score more leads, you must first upload a new CSV file using the POST /api/leads/upload endpoint.
+Solution: To score more leads, first upload a new CSV file using POST /api/leads/upload.
 
-### Error: "reasoning": "AI scoring failed due to an external service error." (in Results)
-Meaning: This is a general error indicating the application could not get a successful response from the AI provider after several attempts.
+### Error: "reasoning": "AI scoring failed..."
+Meaning: The application could not get a successful response from the AI provider.
 
-Solution: Check your server console for a more detailed error log. The cause is usually one of the following:
-
-Invalid API Key: Your key in the .env file is incorrect or missing.
-
-Billing Issue: Your AI provider account has run out of credits (like with OpenAI's 429 Quota Exceeded error). You need to add a payment method on their website.
-
-Temporary Outage: The AI service is temporarily overloaded (like with Google's 503 Service Unavailable error). The application will try to handle this automatically, but if it persists, you may need to wait a few minutes.
+Solution: Check your server console (or the logs on Render) for a more detailed error. The cause is usually an invalid API key or a billing issue with your AI provider account.
 
 ## 🧠 Scoring Logic Explained
 The final score (0-100) is a sum of points from two layers.
 
 ### Rule Layer (Max 50 points)
-Role Relevance (max 20 pts):
+Role Relevance (+20 pts): For decision-makers (e.g., "VP", "Head").
 
-+20 points for decision-makers (e.g., "VP", "Head", "Director").
+Industry Match (+20 pts): For an exact match to ideal_use_cases.
 
-+10 points for influencers (e.g., "Manager", "Senior").
-
-Industry Match (max 20 pts):
-
-+20 points for an exact match to ideal_use_cases.
-
-+10 points for an adjacent match (contains a key term like "SaaS").
-
-Data Completeness (10 pts):
-
-+10 points if all fields in the CSV row are present.
+Data Completeness (+10 pts): If all fields in the CSV row are present.
 
 ### AI Layer (Max 50 points)
-AI Prompt: The AI is given the offer details and the lead's profile and asked to classify buying intent as High, Medium, or Low, and provide a 1-2 sentence explanation.
-
-Point Mapping:
-
-High = 50 points
-
-Medium = 30 points
-
-Low = 10 points
+Point Mapping: High intent = 50 pts, Medium = 30 pts, Low = 10 pts.
 
 ## 🔄 Switching AI Providers
-This application is designed to easily switch between different AI models. To do this, you only need to change the code in one file: services/aiService.js.
+To switch between AI models, you only need to change the code in one file: services/aiService.js.
 
-Update your .env file with the correct API key for the provider you want to use.
+Update your Environment Variables (either in .env locally or on the Render dashboard) with the correct API key.
 
-Replace the content of services/aiService.js with the code block for your chosen provider (Google Gemini, OpenAI, or Groq).
+Replace the content of services/aijs with the code for your chosen provider (Google Gemini, OpenAI, or Groq).
 
-Restart the server.
+Redeploy your application.
 
 ## 🧪 Running Tests
-To run the Jest unit tests for the rule-based scoring engine, use:
+To run the Jest unit tests for the rule-based scoring engine locally, use:
 
 Bash
 
